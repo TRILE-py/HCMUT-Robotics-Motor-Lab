@@ -1,0 +1,102 @@
+
+
+> hcmut-robotics-lab@8.0.0 test
+
+> node verify.cjs && node verify-room.cjs && node verify-ui.cjs && node verify-training.cjs && node verify-order.cjs && node verify-motor.cjs && node verify-motor-ui.cjs
+
+
+
+Four independent stations: simultaneous pick/place programs, correct parts and cycle counts.
+
+Pause/resume: same robot position resumes; other station keeps running.
+
+Door and emergency stop affect only their own station; reset recovers.
+
+Single-step execution retains the correct robot and program counter.
+
+Sensor timeout is reported without hanging the station.
+
+Room: 1452 meshes, 4 controllable robots, 4 independent cells, real raycasts select robots and pendants.
+
+Parcel lot (default, 24): 182.00 simulated seconds.
+
+Parcel lot (all defective, 24): 163.45 simulated seconds.
+
+Parcel order: 24 consecutive rejects, tray changes, cabinet interlock, pause and safety verified.
+
+UI: independent stations, workspace restore, teach pendant and exercise navigation verified.
+
+Taught points: independent copy, robot ownership and go-to motion verified.
+
+TEACH/AUTO interlocks, teach speed and Cartesian jog verified.
+
+Servo off interrupts motion and refuses activation with an open guard.
+
+POINT declarations and portable program export run without an external point library.
+
+Workspace validation accepts drafts and rejects malformed robot points before restoration.
+
+Sensor failure exercises raise alarms; a stuck signal cannot create or pick a nonexistent part.
+
+Shared conveyor: 24 parts, three handoffs, press recovery, pause and door interlock.
+
+V8 lot 1: 47.65 s, OK=1, NG=0, max robots=1, rework=0
+
+V8 lot 10: 166.70 s, OK=8, NG=2, max robots=4, rework=1
+
+V8 lot 24: 349.95 s, OK=20, NG=4, max robots=4, rework=2
+
+V8 lot 24 all-NG: 365.40 s, OK=0, NG=24, max robots=4, rework=0
+
+V8 lot 12 sequential: 579.90 s, OK=10, NG=2, max robots=1, rework=1
+
+V8 lot 12: 192.75 s, OK=10, NG=2, max robots=4, rework=1
+
+V8 lot 12: 233.80 s, OK=10, NG=2, max robots=4, rework=1
+
+V8 balanced pipeline saving 66.8% vs sequential, 17.6% vs equal-speed pipeline.
+
+V8: pause, E-stop + manual servo recovery, guard, four fault types, speed change, WIP conservation and trace verified.
+
+V8 sorter: contact, frozen E-stop, receipt, tray exchange, repeat lots, all-OK and process reject recipes verified.
+
+V8 scene graph: original LAB_LAYOUT, 4 visible robot tools, progressive assembly, all bolts, output flags, stop/reset cleanup and legacy practice restored.
+
+V8 UI: real handlers with a DOM/canvas test double; balancing, start, pause, manual E-stop/servo recovery, guard, fault, station view, charts, trace, reset and practice passed.
+
+V8 — Kiểm thử WebGL, Chrome 149 headless (ANGLE/SwiftShader), 04/12/2026
+serve-lab.py phục vụ V7 từ bản sao lưu và V8 từ workspace.
+Bộ thử tiến đồng hồ theo bước 0,05 s trong trình duyệt, chạy handler HMI và
+render WebGL tại các mốc cần quan sát. Số đo throughput dùng bộ thử Node,
+cùng điều kiện đối chứng. Phiên WebGL không dùng để suy ra FPS sản xuất.
+
+PASS | V7 một NG — tái hiện đường phân luồng cũ, 43,25 s.
+PASS | V8 một NG — chụp lúc tiếp xúc và khi vào khay, 48,80 s.
+PASS | V8 12 hỗn hợp — 10 OK, 2 NG; mỗi trạm hoàn tất 12; tối đa 4 robot.
+PASS | V8 24 hỗn hợp — 20 OK, 4 NG; mỗi trạm hoàn tất 24; tối đa 4 robot.
+PASS | V8 24 toàn NG — 0 OK, 24 NG; mỗi trạm hoàn tất 24.
+PASS | Ba lô V8 liên tiếp; E-stop qua HMI đóng băng đồng hồ, sau đó nhả,
+       bật servo và tiếp tục thủ công.
+PASS | Engineering Debug bật 4 bộ trục/bao, tắt trở lại khi đóng.
+PASS | Ảnh overview với 01 → 02 → 03 → 04; biển trường và logo rõ,
+       tách khỏi đồ họa kỹ thuật; ảnh EOL trước/sau và lúc nhận NG.
+PASS | Console JavaScript và tài nguyên ở lượt kiểm tra cuối không có lỗi.
+       Một lượt trước đó gặp lỗi shader kính ở V7 trên SwiftShader.
+OBS  | Sau các lô V8: 1149, 1149, 1092 geometry đã tải và 36 texture
+       mỗi lần lấy mẫu. Chưa đo heap, FPS hoặc độ bền hiệu suất dài hạn.
+NODE | Ca toàn OK, bộ đệm đầy, khay đầy, lỗi thiết bị, lỗi IK/va chạm
+       có cài lỗi, E-stop giữa hành trình đẩy và STOP giữa bàn giao.
+NODE | AUTO/TEACH, chương trình mẫu, bảo toàn ID, dữ liệu KPI/CSV/JSON
+       được kiểm tra bằng scheduler và các bài hồi quy; cần đối chiếu
+       mục kiểm thử trong CHANGELOG_V8.md về giới hạn mô hình.
+
+V8.1 — Kiểm thử ngày 05/12/2026
+PASS | npm.cmd test — đủ 8 bộ kiểm thử, gồm lập trình bốn robot và pipeline.
+PASS | node tests/verify-programming-webgl.cjs — báo lỗi theo dòng,
+       lưu và tải lại, WAIT, SPEED, chuyển động khớp, tạm dừng/tiếp tục,
+       khôi phục mặc định, nhập điểm JSON và dừng.
+PASS | Đối chiếu bản sao lưu V8 theo từng tick 0,05 s.
+       1 động cơ: 953 tick, 47,65 s, 1 OK / 0 NG.
+       12 động cơ: 3855 tick, 192,75 s, 10 OK / 2 NG.
+       24 động cơ: 6999 tick, 349,95 s, 20 OK / 4 NG.
+Ảnh kiểm thử: evidence/v8.1-robot-programming.png

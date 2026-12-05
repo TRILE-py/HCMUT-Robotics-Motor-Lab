@@ -1,0 +1,74 @@
+﻿// Exercise actual UI handlers against IDs from the delivered HTML.
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const makeCameraCanvas = require('./verify-camera-fixture.cjs');
+const elements=new Map();
+function element(tag='div'){let id='',classes=new Set();return {tagName:tag.toUpperCase(),dataset:{},style:{},children:[],listeners:{},value:'',textContent:'',scrollTop:0,selectionStart:0,selectionEnd:0,hidden:false,open:false,get id(){return id},set id(v){id=v;elements.set(v,this)},classList:{toggle(k,v){v?classes.add(k):classes.delete(k)},contains:k=>classes.has(k)},append(...v){this.children.push(...v)},replaceChildren(){this.children=[]},setAttribute(){},addEventListener(type,fn){this.listeners[type]=fn},setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b},setRangeText(text,a,b){this.value=this.value.slice(0,a)+text+this.value.slice(b);this.selectionStart=this.selectionEnd=a+text.length},scrollIntoView(){},showModal(){this.open=true},close(){this.open=false},click(){this.onclick?.()}}}
+const html=fs.readFileSync('index.html','utf8');for(let m of html.matchAll(/<([a-z]+)[^>]*\bid="([^"]+)"[^>]*>/g)){let e=element(m[1]);e.id=m[2];let view=m[0].match(/data-view="([^"]+)"/);if(view)e.dataset.view=view[1]}
+let views=[...elements.values()].filter(e=>e.dataset.view);for(let name of ['overview','walk','cell']){let e=element('button');e.dataset.view=name;views.push(e)}
+const $=id=>{assert.ok(elements.has(id),`UI references missing #${id}`);return elements.get(id)},stored=new Map();let frame,now=0;
+const document={body:element('body'),activeElement:null,getElementById:$,createElement:tag=>tag==="canvas"?makeCameraCanvas(element(tag)):element(tag),createTextNode:t=>t,querySelectorAll:()=>views,addEventListener(){}};
+class FakeScene{constructor(canvas,states){this.states=states}render(){}setView(view){this.view=view}setSelectedStation(i){this.selected=i}focusRobot(i,r){this.robot=r}}
+const context=vm.createContext({console,document,LabScene:FakeScene,localStorage:{getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,v)},performance:{now:()=>0},requestAnimationFrame:fn=>frame=fn,setTimeout:()=>1,clearTimeout(){},Blob,URL});
+for(let f of ['robot/engine.js','equipment/experiments.js','equipment/production.js','robot/runtime.js','production/order.js','ui/training-ui.js'])vm.runInContext(fs.readFileSync(f,'utf8'),context);context.LabScene=FakeScene;vm.runInContext(fs.readFileSync('ui/app.js','utf8'),context);
+const evaluate=s=>vm.runInContext(s,context);
+(async()=>{assert.equal(document.body.dataset.mode,'overview');evaluate('scene.onStationSelect(2,1)');assert.equal(document.body.dataset.mode,'station');assert.equal(evaluate('current'),2);assert.equal(evaluate('rt().state.robots.length'),1);assert.match($('studioStation').textContent,/03/);assert.match($('fileName').textContent,/03/);
+  $('code').value='WAIT 1\nCYCLE';$('code').listeners.input();assert.equal(stored.get('hcmut-lab-station-2-program'),'WAIT 1\nCYCLE');$('runBtn').click();evaluate('scene.onStationSelect(1,0)');$('code').value='WAIT 2\nCYCLE';$('code').listeners.input();$('runBtn').click();assert.equal(evaluate('runtimes[2].running'),true);assert.equal(evaluate('runtimes[1].running'),true);for(let i=0;i<100;i++){now+=50;frame(now);await Promise.resolve()}assert.equal(evaluate('runtimes[2].state.cycles'),1);assert.equal(evaluate('runtimes[1].state.cycles'),1);
+  evaluate('scene.onStationSelect(2)');assert.equal($('code').value,'WAIT 1\nCYCLE');assert.match($('cycles').textContent,/01/);assert.match($('stationStatus2').textContent,/Hoàn thành/);$('backRoom').click();assert.equal(document.body.dataset.mode,'overview');assert.equal(evaluate('scene.selected'),null);
+  $('stationCard3').click();assert.equal(evaluate('current'),3);assert.equal(evaluate('scene.view'),'station3');$('doorBtn').click();assert.equal(evaluate('runtimes[3].state.door'),true);assert.equal(evaluate('runtimes[2].state.door'),false);assert.equal($('runBtn').disabled,true);$('doorBtn').click();
+  $('code').value='WAIT 10\nCYCLE';$('code').listeners.input();$('runBtn').click();$('pauseBtn').click();assert.equal(evaluate('rt().paused'),true);$('runBtn').click();assert.equal(evaluate('rt().paused'),false);$('stopAll').click();await Promise.resolve();assert.equal(evaluate('runtimes.some(r=>r.running||r.state.conveyor)'),false);
+  $('operationMode').value='TEACH';$('operationMode').onchange();assert.equal(evaluate('rt().state.mode'),'TEACH');assert.equal($('runBtn').disabled,true);assert.equal($('capturePoint').disabled,false);$('pointName').value='P001';$('capturePoint').click();assert.equal(evaluate('rt().points.P001.robot'),0);assert.ok(stored.has('hcmut-lab-station-3-points'));$('pointsTab').click();assert.equal($('pointsPanel').hidden,false);assert.equal($('programPanel').hidden,true);assert.equal($('pointsList').children.length,1);$('validateBtn').click();assert.match($('validationText').textContent,/Hợp lệ/);
+  $('servoBtn').click();assert.equal($('capturePoint').disabled,true);assert.equal(evaluate('rt().state.servo'),false);$('servoBtn').click();$('operationMode').value='AUTO';$('operationMode').onchange();assert.equal(evaluate('rt().state.mode'),'AUTO');
+  let backup={schema:'hcmut-lab-workspace',version:1,stations:Array.from({length:4},(_,id)=>({id,source:'CYCLE',points:{},mode:'AUTO',speed:1}))};$('projectFile').files=[{size:200,text:async()=>JSON.stringify(backup)}];await $('projectFile').onchange();assert.equal(evaluate('runtimes.every(r=>r.source==="CYCLE"&&!r.state.servo&&!r.running)'),true);assert.equal(evaluate('scene.states[2]===runtimes[2].state'),true);
+  evaluate('scene.onStationSelect(1, undefined, "pendant")');
+  $('pointsTab').click();
+  $('pendantProgram').click();
+  assert.equal($('programPanel').hidden, false);
+  assert.equal($('pointsPanel').hidden, true);
+  assert.equal(evaluate('current'), 1);
+  assert.equal($('code').value, 'CYCLE');
+  $('pendantMode').click();
+  assert.equal(evaluate('rt().state.mode'), 'TEACH');
+  $('pendantCoord').value = 'user';
+  $('pendantCoord').onchange();
+  assert.equal($('userFrameLabel').hidden, false);
+  $('pendantStop').click();
+  assert.equal(evaluate('rt().state.estop'), true);
+  $('backRoom').click();
+  $('lesson3').click();
+  assert.equal(document.body.dataset.mode, 'station');
+  assert.equal($('mcExercise').open, true);
+  assert.equal($('example').value, 'motion');
+  $('mcRequest').click();
+  assert.match($('mcReply').textContent, /READ STATUS.*E-STOP/);
+  $('lesson4').click();
+  assert.equal($('desktopExercise').open, true);
+  $('labTab').click();
+  assert.equal(document.body.dataset.mode, 'overview');
+  $('practiceTab').click();
+  assert.equal(document.body.dataset.mode, 'station');
+  assert.equal($('runProduction').disabled, true);
+  assert.match($('practiceHint').textContent, /servo/);
+  $('pendantStop').click();
+  $('servoBtn').click();
+  $('operationMode').value = 'AUTO';
+  $('operationMode').onchange();
+  $('code').value = 'CYCLE';
+  $('code').listeners.input();
+  $('productionQuantity').value = '1';
+  $('productionQuantity').oninput();
+  $('runProduction').click();
+  assert.equal(evaluate('rt().running'), true);
+  assert.equal($('tryPractice').disabled, true);
+  assert.equal(evaluate('rt().program.some(command=>command.op==="HOME")'), true);
+  for(let i=0;i<1600&&evaluate('rt().running');i++){now+=50;frame(now);await Promise.resolve()}
+  assert.equal(evaluate('rt().phase'), 'complete');
+  assert.equal(evaluate('rt().source'), 'CYCLE');
+  assert.equal(stored.get('hcmut-lab-station-1-program'), 'CYCLE');
+  $('pointsTab').click();
+  $('editPractice').click();
+  assert.equal($('programPanel').hidden, false);
+  $('tryPractice').click();
+  await Promise.resolve();
+  assert.equal(evaluate('rt().state.cycles'), 2);
+  console.log('UI: independent stations, workspace restore, teach pendant and exercise navigation verified.');
+})().catch(e=>{console.error(e);process.exitCode=1});

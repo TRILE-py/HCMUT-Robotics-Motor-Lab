@@ -1,0 +1,14 @@
+{
+  "name": "hcmut-robotics-lab",
+  "version": "8.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python serve-lab.py",
+    "test": "node tests/verify.cjs && node tests/verify-room.cjs && node tests/verify-ui.cjs && node tests/verify-training.cjs && node tests/verify-order.cjs && node tests/verify-motor.cjs && node tests/verify-motor-ui.cjs && node tests/verify-programming.cjs",
+    "test:webgl": "node tests/verify-programming-webgl.cjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  }
+}

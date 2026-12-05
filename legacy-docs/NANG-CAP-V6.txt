@@ -1,0 +1,9 @@
+HCMUT ROBOTICS DIGITAL LAB — V6.0
+1. Giải nén ZIP vào thư mục mới; mở Start-Lab.bat và truy cập http://localhost:8765.
+2. Tham quan 3D: kéo chuột để xoay, cuộn để zoom. Chọn trạm để thực hành.
+3. Vận hành: chọn 4–24 phôi đầu vào, bấm Bắt đầu sản xuất. Các trạm phải ở AUTO, servo bật, cửa đóng, không dừng khẩn.
+4. Theo dõi KPI và chọn mã phôi trong danh sách. Lịch sử từng sản phẩm lưu sự kiện camera, lực ép và đóng gói. NG là không đạt. Số đầu vào không phải số thành phẩm đạt cam kết.
+5. Phần nâng cao có tạo lỗi máy ép, giải trừ và xuất JSON như bản gốc.
+6. Sản phẩm: đế kim loại có lỗ và chốt màu vàng lắp ngang mặt trên, giữ nguyên kích thước bao để không đổi điểm gắp hoặc xếp tầng. Hình minh họa giới thiệu không theo tỷ lệ.
+7. Kiểm thử: npm test (5 bộ kiểm thử Node.js). Canvas trong kiểm thử UI dùng bộ raster hóa mô phỏng; không thay đổi thuật toán camera thực tế. Chưa chạy kiểm tra trực quan trên trình duyệt WebGL.
+8. Đây là mô phỏng đào tạo, không phải mô hình vật lý lực ép hoặc hệ SCADA kết nối thiết bị thật.

@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0c1522">
+  <title>HCMUT · Programmable Motor Assembly Lab V8.1</title><link rel="icon" href="assets/hcmut-logo.svg">
+  <link rel="stylesheet" href="ui/style.css"><link rel="stylesheet" href="ui/modern.css"><link rel="stylesheet" href="ui/stations.css"><link rel="stylesheet" href="ui/training.css"><link rel="stylesheet" href="ui/motor.css">
+</head>
+<body data-mode="overview">
+<header>
+  <a class="university-brand" href="https://hcmut.edu.vn" target="_blank" rel="noopener"><img src="assets/hcmut-logo.svg" alt="Logo Đại học Bách khoa TP.HCM"><div><strong>ĐẠI HỌC BÁCH KHOA</strong><small>VIETNAM NATIONAL UNIVERSITY · HCMUT</small></div></a>
+  <nav><button class="active" id="labTab" aria-pressed="true">Xem dây chuyền</button><button id="motorProgramNav" hidden>Lập trình robot</button><button id="practiceTab" aria-pressed="false">Thực hành trạm</button><button id="helpBtn">Hướng dẫn ↗</button></nav>
+  <div class="connection"><i></i> <span id="activityText">04 trạm sẵn sàng</span></div>
+</header>
+<div class="lab-topbar"><span><b>BK</b> DIGITAL CAMPUS <em>/</em> Khoa Cơ khí <em>/</em> Phòng thí nghiệm Robot</span><span class="partner">HCMUT <strong>× YASKAWA</strong></span></div>
+<main>
+<section class="workspace">
+  <div class="section-head">
+    <div class="overview-heading"><h1>Dây chuyền lắp ráp và kiểm định động cơ điện</h1><p>01 · Lắp rotor → 02 · Ép vòng bi/nắp → 03 · Siết vít → 04 · Kiểm định EOL</p></div>
+    <div class="focus-heading"><button id="backRoom" hidden>← Dây chuyền <kbd>Esc</kbd></button><div><h1 id="stationTitle">Trạm 01</h1><p id="stationDescription"></p></div></div>
+    <span class="badge" id="status">● SẴN SÀNG</span>
+  </div>
+  <div class="room-toolbar">
+    <div class="view-switch"><button class="selected" data-view="overview">◈ &nbsp; Toàn dãy máy</button><button data-view="dollhouse">▱ &nbsp; Cắt mái</button><button data-view="walk">◎ &nbsp; Trong phòng</button><button data-view="cell">⌘ &nbsp; Trạm</button><button data-view="reject">Xem máy ép</button><button data-view="export">Xem trạm kiểm định</button></div>
+    <div class="room-stats"><button id="stopAll" class="stop-all" title="Dừng chương trình và băng tải của mọi trạm">■ Dừng tất cả</button><button id="fullscreenBtn" title="Toàn màn hình">⛶</button></div>
+  </div>
+  <div class="practice-flow" id="practiceFlow">
+    <button id="runProduction">▶ Chạy mẫu</button><button id="editPractice">Sửa chương trình</button><button id="tryPractice">▶ Chạy thử</button>
+    <span id="practiceHint"></span>
+  </div>
+  <section class="order-panel" id="orderPanel" aria-labelledby="orderTitle">
+    <div class="order-heading" id="orderHeading"><div><h2 id="orderTitle">Điều khiển đơn hàng</h2><p id="orderStatus">Sẵn sàng chạy đơn hàng</p></div>
+      <div class="order-actions"><label>Số động cơ <input id="orderQuantity" type="number" min="1" max="24" value="12"></label><button id="orderStart">▶ Chạy đơn hàng</button><button id="orderPause">Tạm dừng</button><details id="orderAdvanced"><summary>Nâng cao</summary><div class="order-actions"><label><input id="orderDefects" type="checkbox"> Thử lô 100% lỗi vòng bi</label><label><input id="orderSequential" type="checkbox"> Chạy tuần tự để so sánh</label><button id="orderExport">Xuất JSON</button></div></details></div>
+    </div>
+    <div class="order-stages" id="orderStages"></div>
+    <div id="motorControls" class="motor-controls" hidden>
+      <div class="motor-safety"><button id="motorEstop">⏻ E-STOP TẤT CẢ</button><button id="motorServo">BẬT SERVO 4 TRẠM</button><button id="motorReset">Đặt lại lô</button><span id="motorSafety">AUTO · Servo ON · Cửa đóng</span></div>
+      <div class="motor-speeds" id="motorSpeeds"></div><div class="motor-safety"><button id="motorBalance">Cân bằng tốc độ (100 / 100 / 150 / 100%)</button><button id="motorEqual">Tất cả 100%</button><span>Tốc độ tương đối của robot trong mô phỏng.</span></div>
+      <label>Phôi đầu tiên <select id="motorRecipe"><option value="">Theo lô mặc định</option><option value="press">Quá lực ép</option><option value="press-offset">Ép lệch trục</option><option value="press-short">Thiếu hành trình ép</option><option value="missing-bearing">Thiếu vòng bi</option><option value="press-unclamped">Đồ gá chưa kẹp</option><option value="press-sensor">Chưa xác nhận vị trí ép</option><option value="torque">Thiếu mômen</option><option value="torque-high">Quá mômen</option><option value="missing-screw">Thiếu vít</option><option value="jammed-screw">Kẹt vít</option></select></label>
+      <label>Đồng hồ mô phỏng <select id="motorClock"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+      <details class="motor-faults" id="motorDebug"><summary>Engineering Debug</summary><pre id="motorDebugData"></pre></details>
+      <details class="motor-faults"><summary>Thử tình huống lỗi và liên động</summary><label>Giả lập sự cố <select id="motorFault"><option value="none">Không có lỗi</option><option value="sensor">Mất cảm biến nhận phôi</option><option value="supply">Thiếu linh kiện</option><option value="press">Máy ép không sẵn sàng</option><option value="driver">Đầu siết không sẵn sàng</option></select></label><label>Trạm thử cửa <select id="motorGuardStation"><option value="2">01 · Rotor</option><option value="1">02 · Press</option><option value="3">03 · Siết vít</option><option value="0">04 · EOL</option></select></label><button id="motorGuard">Mở cửa</button><small>Sau khi khắc phục sự cố, bật servo nếu cần rồi nhấn Tiếp tục lô.</small></details>
+      <div class="motor-buffers" id="motorBuffers"></div>
+    </div>
+    <div class="order-camera" id="orderCamera" hidden><canvas id="orderFrame" width="12" height="12" role="img" aria-label="Ảnh mô phỏng (bài thực hành cũ)"></canvas><div><strong>Camera kiểm ngoại quan</strong><p id="orderCameraResult" aria-live="polite"></p></div></div>
+    <div class="motor-results" id="motorResults" hidden>
+      <div class="motor-kpis" id="motorKpis"></div>
+      <details id="motorCharts"><summary>Dữ liệu quá trình và hiệu suất 4 robot</summary>
+        <div id="motorUtil" class="motor-util"></div>
+        <div class="motor-chart-grid">
+          <div><h4>Ép vòng bi · Lực / hành trình</h4><canvas id="forcePlot" width="480" height="190"></canvas><small id="forceInfo"></small></div>
+          <div><h4>Siết vít · Mômen / góc</h4><canvas id="torquePlot" width="480" height="190"></canvas><small id="torqueInfo"></small></div>
+          <div><h4>Kiểm định · Tốc độ</h4><canvas id="speedPlot" width="480" height="190"></canvas><small id="speedInfo"></small></div>
+          <div><h4>Kiểm định · Dòng điện &amp; rung</h4><canvas id="testPlot" width="480" height="190"></canvas><small id="testInfo"></small></div>
+        </div><div><h4>Gantt · Hoạt động robot theo thời gian mô phỏng</h4><canvas id="ganttPlot" width="980" height="150"></canvas><small>Xanh: thao tác robot · Xám: chờ hoặc vận chuyển / máy độc lập.</small></div>
+      </details>
+    </div>
+    <div class="order-results"><div><h3 id="orderTotals">Chưa có đơn hàng</h3><div id="orderEvidence" hidden><p id="orderMetrics"></p><button id="orderCsv" type="button">Tải CSV truy vết</button></div><details id="orderTrace"><summary>Truy vết chi tiết</summary><div id="orderRows"></div></details></div>
+</div>
+  </section>
+  <div class="scene-wrap">
+    <canvas id="scene" aria-label="Phòng thí nghiệm 3D. Bấm vào từng buồng máy để mở chương trình riêng. Kéo để xoay; cuộn để thu phóng."></canvas>
+    <div class="scene-label"><i></i> V8.1 · SMART MOTOR ASSEMBLY <span id="cameraName">Toàn cảnh phòng thí nghiệm</span></div>
+    <div class="scene-tools"><button id="viewIso" title="Toàn phòng">◈</button><button id="viewFront" title="Góc nhìn trước">▣</button><button id="viewTop" title="Mặt bằng">⊞</button><button id="resetView" title="Đặt lại camera">↺</button></div>
+    <div class="room-title"><img src="assets/hcmut-logo.svg" alt=""><div>HCMUT <span>×</span> YASKAWA<small>VIRTUAL MECHATRONICS LABORATORY</small></div></div>
+    <div id="hoverLabel" class="hover-label" hidden></div>
+    <div class="station-dock" aria-label="Chọn trạm thực hành">
+      <button id="stationCard2" class="station-card" data-view="station2"><span class="station-number">01</span><span><strong id="motorStationName2">Lắp rotor</strong><small id="stationStatus2">Sẵn sàng · 0 chu kỳ</small></span><b>↗</b></button>
+      <button id="stationCard1" class="station-card" data-view="station1"><span class="station-number">02</span><span><strong id="motorStationName1">Ép vòng bi &amp; nắp</strong><small id="stationStatus1">Sẵn sàng · 0 chu kỳ</small></span><b>↗</b></button>
+      <button id="stationCard3" class="station-card" data-view="station3"><span class="station-number">03</span><span><strong id="motorStationName3">Siết vít tự động</strong><small id="stationStatus3">Sẵn sàng · 0 chu kỳ</small></span><b>↗</b></button>
+      <button id="stationCard0" class="station-card" data-view="station0"><span class="station-number">04</span><span><strong id="motorStationName0">Kiểm định EOL</strong><small id="stationStatus0">Sẵn sàng · 0 chu kỳ</small></span><b>↗</b></button>
+    </div>
+    <div class="scene-hint" id="sceneNotice">Đang khởi tạo không gian 3D…</div><div class="compass"><span>N</span><b>✥</b></div>
+  </div>
+  <details id="motorProgramming" class="motor-programming panel" hidden>
+    <summary>LẬP TRÌNH ROBOT</summary>
+    <p>Ngôn ngữ mô phỏng của Lab. Yaskawa INFORM là ngôn ngữ riêng của bộ điều khiển công nghiệp.</p>
+    <div id="mpTabs" class="mp-actions" role="tablist" aria-label="Robot dây chuyền"></div>
+    <div id="mpPanel" role="tabpanel">
+      <div class="mp-workspace">
+        <div class="mp-editor">
+          <div class="mp-actions"><label for="mpSource">Chương trình</label><button id="mpSnapshot">Xem bản thực thi</button><output id="mpVersion"></output></div>
+          <div class="mp-code">
+            <div id="mpNumbers" aria-hidden="true"></div>
+            <div class="mp-text"><pre id="mpColors" aria-hidden="true"></pre><textarea id="mpSource" rows="9" wrap="off" spellcheck="false" maxlength="16000" aria-label="Mã chương trình robot" aria-describedby="mpMessage"></textarea></div>
+          </div>
+          <div class="mp-actions"><button id="mpValidate">Kiểm tra</button><button id="mpSave">Lưu chương trình</button><button id="mpDefault">Khôi phục mặc định</button><button id="mpCopy">Sao chép</button><button id="mpExport">Xuất JSON</button><button id="mpImport">Nhập JSON/TXT</button><input id="mpFile" type="file" accept=".json,.txt,.lab" hidden></div>
+          <output id="mpMessage" aria-live="polite"></output>
+        </div>
+        <div class="mp-monitor">
+          <strong>Trạng thái thực thi</strong>
+          <pre id="mpLive"></pre>
+          <div class="mp-actions"><button id="mpRun">▶ Chạy riêng</button><button id="mpStep">STEP</button><button id="mpPause">Tạm dừng</button><button id="mpResume">Tiếp tục</button><button id="mpStop">Dừng</button><button id="mpReset">Đặt lại</button><button id="mpRunAll">▶ Chạy 4 trạm</button></div>
+          <p>Chạy riêng dùng một phôi mẫu. Các nút chạy sử dụng bản đã lưu.</p>
+        </div>
+      </div>
+      <details class="mp-points">
+        <summary>Điểm công tác và TEACH</summary>
+        <div class="mp-actions"><label>Điểm hiện có <select id="mpPoints"></select></label><label>Tên điểm <input id="mpPointName" maxlength="32" size="16"></label><label>TCP X Y Z (mm) <input id="mpPointTCP" size="25" placeholder="300 0 1963"></label></div>
+        <div class="mp-actions"><button id="mpPointSave">Ghi tọa độ vào bản nháp</button><button id="mpPointReset">Khôi phục điểm mặc định</button><button id="mpTeach">Mở Teach Pendant</button></div>
+        <p>Đưa robot đến vị trí bằng Teach Pendant, sau đó bấm “Ghi TCP + 6 khớp vào dây chuyền”. Bấm Lưu chương trình để lưu cả điểm.</p>
+      </details>
+    </div>
+  </details>
+  <details class="practice-advanced"><summary>Nâng cao</summary><button id="runAll">▶ Chạy 4 trạm riêng</button>
+  <nav class="lesson-nav" aria-label="Bài thí nghiệm">
+    <button id="lesson1"><strong>Bài 1</strong> Tay cầm robot</button>
+    <button id="lesson2"><strong>Bài 2</strong> Machine Controller</button>
+    <button id="lesson3"><strong>Bài 3</strong> Truyền động servo</button>
+    <button id="lesson4"><strong>Bài 4</strong> Máy tính</button>
+    <button id="lesson5"><strong>Bài 5</strong> Thị giác máy</button>
+  </nav>
+  <div class="project-toolbar"><span>MÔI TRƯỜNG THỰC HÀNH</span><button id="exportProject">↓ Sao lưu cả phòng</button><button id="importProject">↑ Mở bản sao lưu</button><button id="exportReport">▤ Báo cáo phiên</button><input id="projectFile" type="file" accept=".json" hidden><select id="graphicsQuality" aria-label="Chất lượng đồ họa"><option value="high">Đồ họa: Đẹp</option><option value="low">Đồ họa: Nhẹ</option></select></div>
+  </details>
+  <div class="operation-bar"><div><span>CHẾ ĐỘ</span><select id="operationMode" aria-label="Chế độ vận hành"><option value="AUTO">AUTO · Chạy chương trình</option><option value="TEACH">TEACH · Điều khiển / dạy điểm</option></select></div><button id="servoBtn">● Servo ON</button><div class="tcp-mini"><span>TCP · MÔ HÌNH (mm)</span><output id="tcpPosition">X — / Y — / Z —</output></div><button id="validateBtn">✓ Kiểm tra chương trình</button></div>
+  <div class="metrics"><div><span>TRẠNG THÁI ROBOT</span><strong id="robotState">Servo ON</strong></div><div><span>CHU KỲ HOÀN THÀNH</span><strong id="cycles">00 chu kỳ</strong></div><div><span>TỐC ĐỘ MÔ PHỎNG</span><strong><input id="speed" aria-label="Tốc độ trạm đang chọn" type="range" min="10" max="200" value="100"><small id="speedText">100%</small></strong></div><div><span>THỜI GIAN CHẠY</span><strong id="elapsed">00:00</strong></div></div>
+  <div class="bottom-grid">
+    <section class="panel" id="manualPanel"><div class="panel-title"><h2>Teach Pendant</h2></div><div class="pendant">
+    <div class="pendant-face"><strong>TEACH PENDANT</strong><button id="pendantStop">E-STOP</button></div>
+    <div class="pendant-display"><output id="pendantStatus"></output><p class="teach-hint" id="teachHint">Chọn TEACH và bật servo để điều khiển.</p></div>
+    <div class="manual-actions"><button id="pendantProgram">Viết / sửa chương trình</button></div>
+    <div class="manual-actions"><button id="mpCapture" hidden>Ghi TCP + 6 khớp vào dây chuyền</button></div>
+    <div class="pendant-keys"><button id="pendantMode">TEACH</button><button id="pendantServo">SERVO</button><button id="pendantStart">START</button><button id="pendantHold">HOLD</button></div>
+    <div class="pendant-coords"><label for="pendantCoord">COORD</label><select id="pendantCoord"><option value="joint">JOINT</option><option value="cartesian">CARTESIAN</option><option value="tool">TOOL</option><option value="user">USER</option></select><label id="userFrameLabel" hidden>USER Z (deg) <input id="userFrameAngle" type="number" min="-180" max="180" value="0"></label></div>
+    <div id="joints"></div><div class="tcp-jog" id="pendantJog" hidden><label for="tcpStep">TCP</label><select id="tcpStep"><option value="1">1 mm</option><option value="5" selected>5 mm</option><option value="10">10 mm</option></select><div><button id="jogXMinus">X−</button><button id="jogXPlus">X+</button><button id="jogYMinus">Y−</button><button id="jogYPlus">Y+</button><button id="jogZMinus">Z−</button><button id="jogZPlus">Z+</button></div></div><div class="manual-actions"><button id="homeBtn">⌂ Về HOME</button><button id="gripBtn">Bật nam châm</button><button id="teachBtn">＋ Chèn tư thế</button></div></div></section>
+    <section class="panel"><div class="panel-title"><h2>Tín hiệu của trạm</h2><span class="eyebrow">DIGITAL I/O</span></div><div id="io"></div><div class="safety"><span id="safetyText">● Cửa an toàn đã đóng</span><button id="doorBtn">Mở cửa</button></div><button class="estop" id="estop">⏻ DỪNG KHẨN CẤP</button><p class="station-only-note">Điều khiển và dừng khẩn cấp áp dụng cho trạm đang chọn.</p></section>
+  </div>
+</section>
+<aside id="studio" aria-label="Lập trình trạm đang chọn">
+  <div class="editor-heading"><div><span class="eyebrow" id="studioStation">CELL 01 / PROGRAMMING</span><h2>Robot Studio<span class="live-dot"></span></h2></div><button id="focusControls" title="Đi đến điều khiển các khớp">⚙ Điều khiển</button></div>
+  <div class="studio-station-picker"><label for="stationPicker">Đang điều khiển</label><select id="stationPicker"><option value="2">01 · Trung chuyển servo</option><option value="1">02 · Kiểm phẩm camera</option><option value="3">03 · Ép chốt & thử lực</option><option value="0">04 · Xếp pallet</option></select></div>
+  <div class="studio-tabs" role="tablist" aria-label="Công cụ trạm"><button id="programTab" role="tab" aria-selected="true">Chương trình</button><button id="pointsTab" role="tab" aria-selected="false">Điểm đã dạy</button><button id="diagnosticsTab" role="tab" aria-selected="false">Chẩn đoán</button></div>
+  <section id="programPanel" role="tabpanel" aria-labelledby="programTab">
+  <div class="filebar"><span id="fileName">◧ CELL_01.lab</span><button id="importBtn" title="Nhập chương trình .lab hoặc .txt">↑ Nhập</button><button id="saveBtn" title="Lưu trên thiết bị">Lưu</button><button id="downloadBtn" title="Tải chương trình của trạm">↓</button><input id="importFile" type="file" accept=".lab,.txt" hidden></div>
+  <section class="production-panel" aria-labelledby="productionTitle">
+    <h3 id="productionTitle">Quy trình sản xuất</h3>
+    <dl class="production-readout" id="productionReadout"></dl>
+    <p id="productionMessage"></p>
+    <div class="production-config">
+      <label for="productionRecipe">Thiết lập<select id="productionRecipe"></select></label>
+      <label for="productionQuantity">Số chu kỳ<input id="productionQuantity" type="number" min="1" max="20" value="6"></label>
+    </div>
+    <div class="production-actions"><button id="loadProduction">Nạp mẫu vào trình soạn thảo</button><button id="swapPallet" hidden>Đổi pallet đầy</button><button id="productionDetails" hidden>Mở camera</button></div>
+  </section>
+  <div class="editor-toolbar"><select id="example" aria-label="Chọn bài mẫu"><option value="">＋ Chọn bài thực hành…</option><option value="jog">Bài 1 · Làm quen các khớp</option><option value="pick">Bài 1 · Gắp và đặt phôi</option><option value="mc">Bài 2 · Giao tiếp I/O</option><option value="motion">Bài 3 · Mâm xoay và thanh trượt</option><option value="vision">Bài 5 · Phân loại bằng camera</option><option value="empty">Chương trình trống</option></select><button id="loadExample">Nạp mẫu</button><button id="resetBtn" title="Đặt lại riêng trạm đang chọn">↺</button></div>
+  <div class="code-wrap"><div id="lineNumbers"></div><textarea id="code" spellcheck="false" aria-label="Chương trình riêng của trạm đang chọn"></textarea></div>
+  <div class="execution-line"><span id="lineState">Sẵn sàng thực thi</span><span>LAB SCRIPT</span></div>
+  <div class="program-progress"><progress id="progress" value="0" max="1" aria-label="Tiến độ chương trình"></progress><span id="progressText">Sẵn sàng</span></div>
+  <div class="run-controls"><button id="runBtn" class="primary" title="Chạy hoặc tiếp tục (Ctrl+Enter)">▶ Chạy chương trình</button><button id="pauseBtn" title="Tạm dừng chuyển động (Space)">Ⅱ</button><button id="stepBtn" title="Chạy một lệnh">▷ Bước</button><button id="stopBtn" title="Dừng và bắt đầu lại từ đầu">■</button></div>
+  <div class="experiment-tools">
+    <details id="mcExercise">
+      <summary>Bài 2–3 · Machine Controller</summary>
+      <p>Nạp bài 2 hoặc 3 và chạy. Ở bài 2, nhấn Lấy phôi khi đèn đầy mâm bật. Ở bài 3, thanh trượt tự chuyển phôi và quay về gốc.</p>
+      <dl class="experiment-signals">
+        <dt>DO_0 · Băng tải</dt><dd id="mcBelt">OFF</dd>
+        <dt>DO_1 → IN#1 · Có phôi để gắp</dt><dd id="mcReady">OFF</dd>
+        <dt>DO_2 → IN#2 · Đầy mâm</dt><dd id="mcTable">OFF</dd>
+        <dt>OT#3 → DI_12 · Xung thả phôi</dt><dd id="mcPulse">0 xung</dd>
+        <dt>A · Mâm / B · Ngang / C · Đứng</dt><dd id="mcAxes">0° / 0 mm / 0 mm</dd>
+        <dt>Đã chuyển khỏi mâm</dt><dd id="mcDelivered">0</dd>
+      </dl>
+      <button id="mcUnload">Lấy phôi · DI_24</button>
+      <button id="mcRequest">Đọc trạng thái qua Ethernet mô phỏng</button>
+      <output id="mcReply">Chưa đọc trạng thái.</output>
+    </details>
+    <details id="desktopExercise">
+      <summary>Bài 4 · Điều khiển từ máy tính</summary>
+      <p>Mở phiên mô phỏng, đọc tư thế robot và nhập tọa độ đích XYZ theo mm. Chuyển sang AUTO để di chuyển.</p>
+      <div class="experiment-actions"><button id="pcConnect">Mở phiên</button><button id="pcRead" disabled>Đọc TCP và khớp</button><button id="pcServo" disabled>Servo</button><button id="pcHold" disabled>HOLD</button></div>
+      <output id="pcStatus">Phiên đã đóng.</output>
+      <div class="experiment-coordinates">
+        <label>X (mm)<input id="pcX" type="number" step="0.1"></label>
+        <label>Y (mm)<input id="pcY" type="number" step="0.1"></label>
+        <label>Z (mm)<input id="pcZ" type="number" step="0.1"></label>
+      </div>
+      <button id="pcMove" disabled>Di chuyển XYZ</button>
+      <output id="pcReadout"></output>
+    </details>
+    <details id="visionExercise">
+      <summary>Bài 5 · Camera và phân loại</summary>
+      <p>Ảnh nhìn từ trên xuống. Bài mẫu đo tâm và góc từ ảnh rồi gắp và đặt khối sắt ngắn và dài vào hai vùng khay.</p>
+      <canvas id="visionFrame" width="288" height="110" aria-label="Ảnh camera băng tải mô phỏng"></canvas>
+      <output id="visionReadout">Chưa có phép đo tại vị trí gắp.</output>
+    </details>
+  </div>
+  <div class="console-head"><h2>Nhật ký của trạm</h2><button id="clearLog">Xóa</button></div><div id="console" role="log" aria-live="polite"></div>
+  <div class="editor-footer"><i></i> <span id="saveState">Chương trình lưu riêng từng trạm</span><span>UTF-8</span></div>
+  <div class="studio-note"><p><strong>Ctrl + Enter</strong> chạy · <strong>Space</strong> tạm dừng · <strong>Esc</strong> toàn phòng<br>Các trạm đang chạy tiếp tục hoạt động khi bạn chuyển máy.</p></div>
+  </section>
+  <section id="pointsPanel" role="tabpanel" aria-labelledby="pointsTab" hidden><div class="tool-panel"><h3>Thư viện điểm của trạm</h3><p>Chuyển sang TEACH, chỉnh tư thế rồi lưu điểm. Mỗi điểm ghi cả robot A/B và sáu góc khớp.</p><div class="capture-row"><input id="pointName" value="P001" maxlength="4" aria-label="Tên điểm, ví dụ P001"><button id="capturePoint">＋ Lưu tư thế</button></div><div id="pointsList"></div><p class="tool-footnote">“Chèn” thêm khai báo POINT và lệnh MOVE vào chương trình để tệp xuất dùng độc lập được.</p></div></section>
+  <section id="diagnosticsPanel" role="tabpanel" aria-labelledby="diagnosticsTab" hidden><div class="tool-panel"><h3>Chẩn đoán trạm</h3><div class="diagnostic-box"><span>CẢNH BÁO ĐANG CÓ</span><strong id="alarmText">Không có lỗi</strong><button id="ackAlarm">✓ Xác nhận lỗi</button></div><label for="sensorMode">Thực hành lỗi cảm biến</label><select id="sensorMode"><option value="normal">Hoạt động bình thường</option><option value="off">Giả lập mất tín hiệu (OFF)</option><option value="on">Giả lập kẹt tín hiệu (ON)</option></select><p>Lỗi chỉ áp dụng cảm biến của trạm đang chọn. PICK vẫn kiểm tra phôi thực tế trong mô hình.</p><div class="diagnostic-box"><span>TỰ KIỂM TRA CHƯƠNG TRÌNH</span><strong id="validationText">Chưa kiểm tra</strong><p>Kiểm tra cú pháp và điểm đã khai báo; chưa kiểm tra va chạm hoặc toàn bộ chu trình công nghệ.</p></div><h3>Điều kiện thực hành</h3><ul id="readinessList"></ul></div></section>
+</aside>
+</main>
+<footer><span><b>HCMUT</b> ROBOTICS DIGITAL LAB <em>/</em> 04 trạm độc lập · 04 robot</span><span>Mô hình minh họa · Chưa mô phỏng va chạm · Không điều khiển thiết bị thật</span></footer>
+<div id="toast" role="status" hidden></div>
+<dialog id="help"><div class="panel-title"><h2>Bắt đầu thực hành</h2><button id="closeHelp" aria-label="Đóng hướng dẫn">✕</button></div>
+  <p><b>Xem dây chuyền V8.</b> Chọn số động cơ 1–24 và nhấn <b>Chạy đơn hàng</b>. Bốn trạm giữ nguyên vị trí vật lý và được đánh số 01 → 02 → 03 → 04. Mỗi robot thực hiện công nghệ riêng; bộ đệm cho phép nhiều động cơ được xử lý đồng thời. Nhấn tạm dừng để giữ trạng thái, E-STOP để khóa chuyển động, nhả E-STOP, bật servo rồi nhấn tiếp tục. Mở biểu đồ và truy vết để xem dữ liệu lực, mômen, điện/cơ và chu kỳ. Các số đo là mô hình giáo dục, không phải đo từ robot thật.</p>
+  <p><b>Thực hành trạm.</b> Dừng đơn hàng, mở <b>Thực hành trạm</b> và chọn trạm. Dùng <b>Chạy mẫu → Sửa chương trình → Chạy thử</b>. Để dạy điểm, mở tay cầm 3D hoặc <b>Bài 1 · Tay cầm robot</b>. Bấm <b>Viết / sửa chương trình</b> để mở ô mã của trạm. Sửa mã hoặc nhập tệp .lab. Chọn <b>PLAY (AUTO)</b>, bật servo, đóng cửa rồi bấm <b>START</b> trên tay cầm hoặc <b>Chạy chương trình</b> trong Robot Studio.</p>
+  <p><b>Dạy tư thế.</b> Chọn <b>TEACH</b>, chỉnh các khớp rồi bấm <b>Chèn tư thế</b> để ghi lệnh MOVE vào mã. Chế độ đơn hàng dùng quy trình phối hợp có sẵn. Khi mở cửa hoặc dừng khẩn trong lúc chạy đơn, cả dây chuyền giữ trạng thái liên động. Đóng cửa, nhả dừng khẩn và bật servo trước khi tiếp tục.</p>
+  <p>Chương trình từng trạm tự lưu trên thiết bị. Trạng thái chuyển động, phôi và nhật ký chỉ giữ trong phiên đang mở. Nhấn Esc hoặc ← Dây chuyền để quay lại. Kéo để xoay, cuộn để thu phóng, WASD để dịch góc nhìn.</p>
+  <p>Ứng dụng dùng <b>LAB SCRIPT</b> giáo dục, chưa chạy được job INFORM .JBI. Robot Yaskawa thực tế dùng <a href="https://knowledge.motoman.com/hc/en-us/articles/33634309555730-Programming-Languages-Developer-Tools" target="_blank" rel="noopener">INFORM ↗</a>.</p>
+  <p><b>AUTO:</b> chạy toàn bộ chương trình. <b>TEACH:</b> chỉnh khớp, jog TCP, lưu/gọi điểm và chạy từng bước; tốc độ giới hạn 25%. Tắt servo sẽ ngắt chuyển động. Tab Điểm đã dạy lưu riêng thư viện từng trạm. Chẩn đoán cho phép thử lỗi cảm biến. Sao lưu cả phòng lưu chương trình, điểm và cấu hình của bốn trạm, không lưu chuyển động đang chạy.</p>
+  <pre>ROBOT A              # Robot duy nhất của trạm
+MOVE 0 30 -50 0 20 0 # Sáu góc khớp (độ)
+HOME                 # Về tư thế ban đầu
+MAGNET OFF           # Hoặc MAGNET ON
+CONVEYOR ON          # Hoặc CONVEYOR OFF
+WAIT SENSOR          # Chờ phôi (tối đa 30 giây)
+WAIT 1               # Chờ một giây
+PICK                 # Gắp phôi tại cảm biến
+PLACE                # Đặt phôi vào khay
+REPEAT 3             # Lặp khối lệnh
+  HOME
+END
+CYCLE                # Tăng bộ đếm chu kỳ</pre>
+  <pre>POINT P001 A 0 20 -55 0 35 0  # Khai báo điểm cho robot A
+ROBOT A
+MOVE P001                     # Đi đến điểm đã khai báo</pre>
+  <p>Để gắp phôi: tắt nam châm → bật băng tải → chờ cảm biến → tắt băng tải → PICK → PLACE. Dùng bài mẫu Gắp và đặt phôi để xem chu trình hoàn chỉnh.</p>
+</dialog>
+<script src="robot/engine.js"></script><script src="equipment/experiments.js"></script><script src="equipment/production.js"></script><script src="robot/runtime.js"></script><script src="production/order.js"></script><script src="ui/training-ui.js"></script><script src="ui/programming-ui.js"></script>
+<script>if(location.protocol==='file:')document.getElementById('sceneNotice').textContent='Chạy Start-Lab.bat rồi mở http://localhost:8765 để tải không gian 3D.';</script>
+<script type="module" src="core/bootstrap.js?build=81motor"></script><noscript>Vui lòng bật JavaScript để sử dụng phòng thí nghiệm.</noscript>
+</body></html>

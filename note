@@ -1,0 +1,2 @@
+cd "D:\HK_261\robot\HCMUT_Motor_Lab_V7\HCMUT_Motor_Lab_V7"
+python serve-lab.py

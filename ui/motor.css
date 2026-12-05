@@ -1,0 +1,34 @@
+/* V7 controls use the existing Lab HMI's type, surfaces and color palette. */
+.motor-controls{display:grid;gap:10px;margin-top:12px}.motor-safety{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.motor-safety button{padding:8px 12px}.motor-safety #motorEstop{color:#ffb4b4;border-color:#854b50;background:#562c35;font-weight:700}.motor-safety #motorEstop[data-armed="true"]{background:#b43e45;color:white}.motor-safety span{font-size:11px;color:#8eacbf}.motor-speeds,.motor-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.motor-speeds label,.motor-kpi,.motor-buffers span,.motor-util>div{display:flex;flex-direction:column;gap:6px;padding:10px;background:#14283a;border:1px solid #30465c;border-radius:7px;color:#c4d8e7;font-size:11px}.motor-speeds label div{display:flex;align-items:center;gap:6px}.motor-speeds input{min-width:0;width:100%;accent-color:#63c3ef}.motor-speeds output{min-width:35px;text-align:right}.motor-buffers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.motor-buffers span{font-family:monospace}.motor-buffers span[data-full="true"]{border-color:#c39149;color:#f4ce91}.motor-results{margin-top:12px}.motor-kpi strong{font-size:22px;color:#e6f1fa;line-height:1.25}.motor-kpi small{color:#9fb6c9}.motor-results details{border:1px solid #30465c;border-radius:7px;margin-top:10px;padding:10px}.motor-results summary{cursor:pointer;font-size:13px;font-weight:600;color:#bfd5e7}.motor-util{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.motor-util progress{width:100%;height:9px;accent-color:#59baab}.motor-chart-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.motor-chart-grid>div,.motor-results details>div:last-child{background:#102031;border-radius:6px;padding:9px;border:1px solid #283e53}.motor-results h4{font-size:11px;color:#b5cde0;margin:3px 0 6px}.motor-results canvas{width:100%;height:auto;display:block;background:#102031}.motor-results small{display:block;color:#99b4c8;font-size:10px;line-height:1.6}.motor-results details>div:last-child{margin-top:10px}.order-stages [data-active="true"]{border-color:#54b5a3}.motor-safety button:disabled{opacity:.5}.order-stages small{line-height:1.5}@media(max-width:800px){.motor-kpis,.motor-speeds,.motor-util{grid-template-columns:repeat(2,minmax(0,1fr))}.motor-chart-grid{grid-template-columns:1fr}.motor-buffers{grid-template-columns:1fr}.motor-kpi strong{font-size:18px}}
+.motor-faults{border:1px solid #30465c;border-radius:6px;padding:9px;font-size:11px;color:#b6cbdb}.motor-faults summary{cursor:pointer;margin-bottom:5px}.motor-faults label{display:inline-flex;gap:6px;align-items:center;margin:5px 12px 5px 0}.motor-faults select{background:#192f43;color:#d1e1ed;border:1px solid #40596f;border-radius:4px;padding:5px}.motor-faults small{display:block;color:#90aabf;margin-top:5px}
+
+#motorDebugData { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .75rem; }
+.motor-programming { margin: 14px 0; padding: 14px; }
+.motor-programming > summary, .mp-points > summary { cursor: pointer; font-weight: 700; }
+.motor-programming p { margin: 8px 0; color: #a7bccf; font-size: .82rem; }
+.mp-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.mp-actions button { padding: 5px 9px; font-size: .76rem; }
+.mp-actions button[aria-selected="true"] { color: #94e8f8; border-color: #48afd1; background: #1d3e53; }
+.mp-workspace { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; }
+.mp-editor, .mp-monitor, .mp-points { background: #102031; border: 1px solid #30475d; border-radius: 8px; padding: 10px; }
+.mp-monitor pre { white-space: pre-wrap; overflow-wrap: anywhere; color: #cde1ed; font-size: .78rem; line-height: 1.6; margin: 8px 0; }
+.mp-points { margin-top: 10px; }
+.mp-code { display: flex; background: #0c1724; border: 1px solid #30475d; border-radius: 5px; overflow: hidden; }
+#mpNumbers { flex: 0 0 49px; height: 218px; overflow: hidden; color: #8faabe; background: #142639; }
+.mp-text { position: relative; min-width: 0; flex: 1; }
+#mpSource, #mpColors, #mpNumbers { font: 13px/22px Consolas, monospace; box-sizing: border-box; margin: 0; padding: 8px; tab-size: 2; }
+#mpSource, #mpColors { width: 100%; height: 218px; white-space: pre; border: 0; border-radius: 0; }
+#mpColors { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: #cbe0f2; }
+#mpSource { position: relative; display: block; resize: none; overflow: auto; background: transparent; color: transparent; caret-color: #e1efff; }
+#mpSource::selection { background: #5b9fd159; color: transparent; }
+#mpColors > span, #mpNumbers > span { display: block; white-space: pre; min-height: 22px; }
+#mpColors > span { min-width: max-content; }
+#mpColors b { color: #75d8f1; font-weight: normal; }
+#mpColors i { color: #a7bc9c; font-style: normal; }
+.mp-code [data-state="running"], .mp-code [data-state="held"] { background: #1f4a5f; }
+.mp-code [data-state="complete"] { color: #80cbb0; }
+.mp-code [data-state="error"] { background: #5b2b39; color: #ffb3bc; }
+#mpMessage { color: #90e0bb; display: block; min-height: 1.1em; }
+#mpMessage[data-error="true"] { color: #ffb3bc; }
+#mpVersion { color: #a7bccf; font-size: .75rem; }
+@media (max-width: 800px) { .mp-workspace { grid-template-columns: minmax(0, 1fr); } }
